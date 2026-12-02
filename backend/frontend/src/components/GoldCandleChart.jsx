@@ -319,7 +319,10 @@ function CandleView({ interval, expanded, watchLevels, zones, onCandlesChange, o
   const nearbyConfirmedResistance = latestResistanceTestZone ? pastResistances
     .filter(zone => zone.role === "resistance")
     .map(zone => ({ zone, distance: Math.abs((zone.low + zone.high - latestResistanceTestZone.low - latestResistanceTestZone.high) / 2),
-      tolerance: Math.max(zone.mergeDistance || 0, latestResistanceTestZone.high * 0.0004, (latestResistanceTestZone.high - latestResistanceTestZone.low) * 2) }))
+      // Fold a nearby provisional test into the existing historical zone so
+      // the same ceiling is not labelled twice when its bounds differ slightly.
+      tolerance: Math.max(zone.mergeDistance || 0, latestResistanceTestZone.high * 0.0008,
+        ((zone.high - zone.low) + (latestResistanceTestZone.high - latestResistanceTestZone.low)) / 2) }))
     .filter(item => item.distance <= item.tolerance)
     .sort((a, b) => a.distance - b.distance || b.zone.touches - a.zone.touches)[0]?.zone ?? null : null;
   const latestResistance = nearbyConfirmedResistance ? {
@@ -350,7 +353,7 @@ function CandleView({ interval, expanded, watchLevels, zones, onCandlesChange, o
     ...(latestResistance ? [{ ...latestResistance, chartRole: "resistance", developing: true }] : [])]
     .map(zone => ({ zone, desiredY: y((zone.low + zone.high) / 2) }))
     .sort((a, b) => a.desiredY - b.desiredY);
-  const labelGap = 23;
+  const labelGap = 30;
   const positionedHistoricalAnnotations = historicalAnnotations.reduce((placed, item) => {
     const previousY = placed.at(-1)?.labelY ?? top + 14 - labelGap;
     return [...placed, { ...item, labelY: Math.max(item.desiredY, previousY + labelGap) }];
@@ -480,11 +483,14 @@ function CandleView({ interval, expanded, watchLevels, zones, onCandlesChange, o
               ? `${zone.chartRole === "resistance" ? "Resistance → Support" : "Support → Resistance"} (Confirmed)`
               : zone.reversal?.state === "pending" ? `Role Reversal Pending · ${zone.chartRole === "resistance" ? "Resistance → Support" : "Support → Resistance"}`
                 : zone.reversal?.state === "invalidated" ? `Role Reversal Invalidated · ${zone.chartRole === "resistance" ? "Resistance → Support" : "Support → Resistance"}` : null;
+            const conciseReversal = zone.reversal?.state === "confirmed" ? "R→S confirmed"
+              : zone.reversal?.state === "pending" ? "R→S pending"
+                : zone.reversal?.state === "invalidated" ? "R→S invalidated" : null;
             const fullLabel = Number.isFinite(zone.confirmedTouches)
-              ? `${zone.matchedHistoricalStatus === "active" ? "Resistance" : "Historical resistance"} · ${zone.confirmedTouches} reactions · testing`
+              ? `${zone.matchedHistoricalStatus === "active" ? "Resistance" : "Past resistance"} · ${zone.confirmedTouches} reactions · tested again`
               : zone.status === "testing" ? "Potential resistance · testing"
-              : zone.developing ? `Potential resistance · ${zone.touches} reaction`
-              : reversalLabel ? `${reversalLabel} · ${zone.touches} reactions`
+              : zone.developing ? `Potential resistance · ${zone.touches} reaction${zone.touches === 1 ? "" : "s"}`
+              : conciseReversal ? `${conciseReversal} · ${zone.touches} reactions`
                 : `${zone.chartRole === "support" ? "Past support" : "Past resistance"} · ${zone.touches} reactions · ${statusLabel}`;
             const maxCharacters = Math.max(12, Math.floor((plotWidth - 20) / 5.2));
             const label = fullLabel.length > maxCharacters ? `${fullLabel.slice(0, maxCharacters - 1)}…` : fullLabel;
@@ -501,7 +507,7 @@ function CandleView({ interval, expanded, watchLevels, zones, onCandlesChange, o
               {zone.reversal && <line x1={Math.max(start, end - 120)} x2={end} y1={desiredY} y2={desiredY} stroke={color} strokeOpacity="0.45" strokeDasharray="2 3" />}
               <rect x={Math.max(10, plotWidth - labelWidth)} y={labelY - 12} width={labelWidth} height="17" rx="3" fill="#111" fillOpacity="0.92" />
               <text x={Math.max(14, plotWidth - labelWidth + 4)} y={labelY} fill={color} fontSize="9">{label}</text>
-              <title>{zone.currentTestOfHistorical ? `${fullLabel} · prior status: ${zone.matchedHistoricalStatus}` : zone.developing ? `${fullLabel} · forming` : fullLabel}</title>
+              <title>{zone.currentTestOfHistorical ? `${fullLabel} · prior status: ${zone.matchedHistoricalStatus}${reversalLabel ? ` · ${reversalLabel}` : ""}` : zone.developing ? `${fullLabel} · forming` : `${fullLabel}${reversalLabel ? ` · ${reversalLabel}` : ""}`}</title>
             </g>;
           })}
           {visible.map((candle, index) => {
