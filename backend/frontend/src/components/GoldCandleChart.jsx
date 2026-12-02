@@ -467,8 +467,13 @@ function CandleView({ interval, expanded, watchLevels, zones, onCandlesChange, o
             return <g key={index}><line x1="8" x2={plotWidth + 8} y1={y(price)} y2={y(price)} stroke="#292929" /><text x={width - 8} y={y(price) + 4} textAnchor="end" fill="#bcbcbc" fontSize="12">{price.toFixed(2)}</text></g>;
           })}
           {bands.filter(zone => zone.high >= min && zone.low <= max).map(zone => <g key={zone.id || zone.label}>
-            <rect x="8" y={y(Math.min(max, zone.high))} width={plotWidth} height={Math.max(1, y(Math.max(min, zone.low)) - y(Math.min(max, zone.high)))} fill={zone.color} fillOpacity={zone.status === "forming" ? "0.075" : zone.active === false ? "0.035" : "0.12"} stroke={zone.color} strokeOpacity={zone.status === "forming" ? "0.72" : zone.active === false ? "0.3" : "0.55"} strokeDasharray={zone.status === "forming" ? "2 4" : zone.active === false ? "4 5" : undefined} />
-            <text x="12" y={Math.min(bottom - 5, y(Math.min(max, zone.high)) + 13)} fill={zone.color} stroke="#111" strokeWidth="3" paintOrder="stroke" fontSize={width < 420 ? "10" : "12"}>{zone.displayLabel || zone.label}</text>
+            {(() => {
+              const formingResistance = zone.role === "resistance" && zone.status === "forming";
+              return <>
+                <rect x="8" y={y(Math.min(max, zone.high))} width={plotWidth} height={Math.max(1, y(Math.max(min, zone.low)) - y(Math.min(max, zone.high)))} fill={zone.color} fillOpacity={formingResistance ? "0.025" : zone.status === "forming" ? "0.075" : zone.active === false ? "0.035" : "0.12"} stroke={zone.color} strokeOpacity={zone.status === "forming" ? "0.82" : zone.active === false ? "0.3" : "0.55"} strokeDasharray={zone.status === "forming" ? "2 4" : zone.active === false ? "4 5" : undefined} />
+                {!formingResistance && <text x="12" y={Math.min(bottom - 5, y(Math.min(max, zone.high)) + 13)} fill={zone.color} stroke="#111" strokeWidth="3" paintOrder="stroke" fontSize={width < 420 ? "10" : "12"}>{zone.displayLabel || zone.label}</text>}
+              </>;
+            })()}
           </g>)}
           {visible.map((candle, index) => {
             const color = candle.close >= candle.open ? "#70d69c" : "#ef7b7b";
@@ -512,7 +517,7 @@ function CandleView({ interval, expanded, watchLevels, zones, onCandlesChange, o
                 ? `${fullLabel} · forming only, not a sell confirmation. Resistance Rejection requires a completed bearish close back below the zone.`
                 : `${fullLabel}${reversalLabel ? ` · ${reversalLabel}` : ""}`;
             return <g key={zone.id}>
-              <rect x={start} y={zoneTop} width={Math.max(1, (zone.developing ? plotWidth + 8 : end) - start)} height={Math.max(developingResistance ? 4 : 1, zoneBottom - zoneTop)} fill={color} fillOpacity={developingResistance ? "0.06" : zone.developing ? "0.035" : "0.07"} stroke={color} strokeWidth={developingResistance ? "1.25" : "1"} strokeOpacity={developingResistance ? "0.9" : zone.developing ? "0.75" : "0.5"} strokeDasharray={zone.developing ? "4 3" : "3 4"} />
+              <rect x={start} y={zoneTop} width={Math.max(1, (zone.developing ? plotWidth + 8 : end) - start)} height={Math.max(developingResistance ? 4 : 1, zoneBottom - zoneTop)} fill={color} fillOpacity={developingResistance ? "0.012" : zone.developing ? "0.035" : "0.07"} stroke={color} strokeWidth={developingResistance ? "1.25" : "1"} strokeOpacity={developingResistance ? "0.95" : zone.developing ? "0.75" : "0.5"} strokeDasharray={zone.developing ? "4 3" : "3 4"} />
               {zone.currentTestOfHistorical && <>
                 <line x1="8" x2={plotWidth + 8} y1={zoneTop} y2={zoneTop} stroke="#ef7b7b" strokeWidth="2" strokeOpacity="0.95" />
                 <line x1="8" x2={plotWidth + 8} y1={zoneBottom} y2={zoneBottom} stroke="#ef7b7b" strokeWidth="1" strokeOpacity="0.7" />
