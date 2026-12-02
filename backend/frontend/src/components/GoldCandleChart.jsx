@@ -470,6 +470,11 @@ function CandleView({ interval, expanded, watchLevels, zones, onCandlesChange, o
             <rect x="8" y={y(Math.min(max, zone.high))} width={plotWidth} height={Math.max(1, y(Math.max(min, zone.low)) - y(Math.min(max, zone.high)))} fill={zone.color} fillOpacity={zone.status === "forming" ? "0.075" : zone.active === false ? "0.035" : "0.12"} stroke={zone.color} strokeOpacity={zone.status === "forming" ? "0.72" : zone.active === false ? "0.3" : "0.55"} strokeDasharray={zone.status === "forming" ? "2 4" : zone.active === false ? "4 5" : undefined} />
             <text x="12" y={Math.min(bottom - 5, y(Math.min(max, zone.high)) + 13)} fill={zone.color} stroke="#111" strokeWidth="3" paintOrder="stroke" fontSize={width < 420 ? "10" : "12"}>{zone.displayLabel || zone.label}</text>
           </g>)}
+          {visible.map((candle, index) => {
+            const color = candle.close >= candle.open ? "#70d69c" : "#ef7b7b";
+            const body = Math.max(0.7, step * 0.7);
+            return <g key={candle.time}><line x1={x(index)} x2={x(index)} y1={y(candle.high)} y2={y(candle.low)} stroke={color} /><rect x={x(index) - body / 2} y={Math.min(y(candle.open), y(candle.close))} width={body} height={Math.max(1, Math.abs(y(candle.open) - y(candle.close)))} fill={color} /></g>;
+          })}
           {positionedHistoricalAnnotations.map(({ zone, desiredY, labelY: rawLabelY }) => {
             const labelY = rawLabelY - labelOverflow;
             const first = Math.max(0, visible.findIndex(row => row.time >= zone.firstTime));
@@ -498,22 +503,25 @@ function CandleView({ interval, expanded, watchLevels, zones, onCandlesChange, o
             const color = zone.developing ? "#ef7b7b" : zone.reversal?.state === "confirmed"
               ? zone.chartRole === "resistance" ? "#477f60" : "#8a4e4e"
               : zone.chartRole === "support" ? zone.active ? "#70d69c" : "#477f60" : zone.active ? "#ef7b7b" : "#8a4e4e";
+            const zoneTop = y(Math.min(max, zone.high));
+            const zoneBottom = y(Math.max(min, zone.low));
+            const developingResistance = zone.developing && zone.chartRole === "resistance";
+            const title = zone.currentTestOfHistorical
+              ? `${fullLabel} · prior status: ${zone.matchedHistoricalStatus}${reversalLabel ? ` · ${reversalLabel}` : ""}`
+              : zone.developing
+                ? `${fullLabel} · forming only, not a sell confirmation. Resistance Rejection requires a completed bearish close back below the zone.`
+                : `${fullLabel}${reversalLabel ? ` · ${reversalLabel}` : ""}`;
             return <g key={zone.id}>
-              <rect x={start} y={y(Math.min(max, zone.high))} width={Math.max(1, (zone.developing ? plotWidth + 8 : end) - start)} height={Math.max(1, y(Math.max(min, zone.low)) - y(Math.min(max, zone.high)))} fill={color} fillOpacity={zone.developing ? "0.035" : "0.07"} stroke={color} strokeOpacity={zone.developing ? "0.75" : "0.5"} strokeDasharray={zone.developing ? "5 4" : "3 4"} />
+              <rect x={start} y={zoneTop} width={Math.max(1, (zone.developing ? plotWidth + 8 : end) - start)} height={Math.max(developingResistance ? 4 : 1, zoneBottom - zoneTop)} fill={color} fillOpacity={developingResistance ? "0.06" : zone.developing ? "0.035" : "0.07"} stroke={color} strokeWidth={developingResistance ? "1.25" : "1"} strokeOpacity={developingResistance ? "0.9" : zone.developing ? "0.75" : "0.5"} strokeDasharray={zone.developing ? "4 3" : "3 4"} />
               {zone.currentTestOfHistorical && <>
-                <line x1="8" x2={plotWidth + 8} y1={y(Math.min(max, zone.high))} y2={y(Math.min(max, zone.high))} stroke="#ef7b7b" strokeWidth="2" strokeOpacity="0.95" />
-                <line x1="8" x2={plotWidth + 8} y1={y(Math.max(min, zone.low))} y2={y(Math.max(min, zone.low))} stroke="#ef7b7b" strokeWidth="1" strokeOpacity="0.7" />
+                <line x1="8" x2={plotWidth + 8} y1={zoneTop} y2={zoneTop} stroke="#ef7b7b" strokeWidth="2" strokeOpacity="0.95" />
+                <line x1="8" x2={plotWidth + 8} y1={zoneBottom} y2={zoneBottom} stroke="#ef7b7b" strokeWidth="1" strokeOpacity="0.7" />
               </>}
               {zone.reversal && <line x1={Math.max(start, end - 120)} x2={end} y1={desiredY} y2={desiredY} stroke={color} strokeOpacity="0.45" strokeDasharray="2 3" />}
-              <rect x={Math.max(10, plotWidth - labelWidth)} y={labelY - 12} width={labelWidth} height="17" rx="3" fill="#111" fillOpacity="0.92" />
+              <rect x={Math.max(10, plotWidth - labelWidth)} y={labelY - 12} width={labelWidth} height="17" rx="3" fill="#111" fillOpacity="0.98" />
               <text x={Math.max(14, plotWidth - labelWidth + 4)} y={labelY} fill={color} fontSize="9">{label}</text>
-              <title>{zone.currentTestOfHistorical ? `${fullLabel} · prior status: ${zone.matchedHistoricalStatus}${reversalLabel ? ` · ${reversalLabel}` : ""}` : zone.developing ? `${fullLabel} · forming` : `${fullLabel}${reversalLabel ? ` · ${reversalLabel}` : ""}`}</title>
+              <title>{title}</title>
             </g>;
-          })}
-          {visible.map((candle, index) => {
-            const color = candle.close >= candle.open ? "#70d69c" : "#ef7b7b";
-            const body = Math.max(0.7, step * 0.7);
-            return <g key={candle.time}><line x1={x(index)} x2={x(index)} y1={y(candle.high)} y2={y(candle.low)} stroke={color} /><rect x={x(index) - body / 2} y={Math.min(y(candle.open), y(candle.close))} width={body} height={Math.max(1, Math.abs(y(candle.open) - y(candle.close)))} fill={color} /></g>;
           })}
           {levels.filter(level => level.price >= min && level.price <= max).map(level => <g key={level.label}><line x1="8" x2={plotWidth + 8} y1={y(level.price)} y2={y(level.price)} stroke={level.color} strokeDasharray="6 5" /><text x="12" y={Math.max(14, y(level.price) - 5)} fill={level.color} stroke="#111" strokeWidth="3" paintOrder="stroke" fontSize={width < 420 ? "10" : "12"}>{level.label}: {level.price.toFixed(2)}</text></g>)}
           {visible.length > 0 && <g>
