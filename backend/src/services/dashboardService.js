@@ -7,8 +7,9 @@ const {
 } = require("./fredService");
 
 const {
-  calculateGoldScore
-} = require("./goldScoringService");
+  calculateGoldScoreV2
+} = require("./goldScoringV2");
+const { getCotPositioning, getEtfFlowStatus } = require("./cotService");
 
 const getDashboardData = async () => {
   const [
@@ -38,7 +39,8 @@ const getDashboardData = async () => {
     unemploymentRate,
     targetUpperResult,
     targetLowerResult,
-    wageGrowthResult
+    wageGrowthResult,
+    cpi
   ] = await Promise.all([
     buildSeriesResponse("DFF", "Federal Funds Effective Rate"),
     buildSeriesResponse("DGS2", "US 2Y Treasury Yield"),
@@ -66,29 +68,36 @@ const getDashboardData = async () => {
     buildSeriesResponse("UNRATE", "Unemployment Rate"),
     buildOptionalSeriesResponse("DFEDTARU", "Federal Funds Target Range · Upper Limit"),
     buildOptionalSeriesResponse("DFEDTARL", "Federal Funds Target Range · Lower Limit"),
-    buildOptionalSeriesResponse("CES0500000003", "Average Hourly Earnings · Private Sector", 10)
+    buildOptionalSeriesResponse("CES0500000003", "Average Hourly Earnings · Private Sector", 10),
+    buildSeriesResponse("CPIAUCSL", "Consumer Price Index", 14)
   ]);
 
   const targetUpper = targetUpperResult.data;
   const targetLower = targetLowerResult.data;
   const wageGrowth = wageGrowthResult.data;
 
-  const marketSnapshot = await getMarketSnapshot();
+  const [marketSnapshot, cotPositioning] = await Promise.all([
+    getMarketSnapshot(),
+    getCotPositioning().catch(() => ({ status: "unavailable", reason: "CFTC positioning is unavailable." }))
+  ]);
 
   const yieldCurveSpread = Number(
   (tenYear.latest.value - twoYear.latest.value).toFixed(2)
 );
 
-const goldScore = calculateGoldScore({
+const goldScore = calculateGoldScoreV2({
   realYield: tenYearRealYield,
   twoYearYield: twoYear,
   dollar: dollarIndex,
   inflationExpectations: tenYearBreakeven,
+  cpi,
   financialStress,
   vix,
   highYieldSpread,
   adpEmployment,
   nonfarmPayrolls,
+  unemploymentRate,
+  policyTargetUpper: targetUpper,
   corePce,
   ppi
 });
@@ -97,7 +106,7 @@ const seriesResponses = [fedFunds, twoYear, tenYear, fiveYearBreakeven, tenYearB
   dollarIndex, tenYearRealYield, financialStress, vix, highYieldSpread, nonfarmPayrolls,
   adpEmployment, m2MoneySupply, reverseRepo, treasuryGeneralAccount, corePce, ppi, realGdp,
   industrialProduction, retailSales, consumerSentiment, housingStarts, initialClaims, unemploymentRate,
-  targetUpper, targetLower, wageGrowth].filter(Boolean);
+  targetUpper, targetLower, wageGrowth, cpi].filter(Boolean);
 const staleResponses = seriesResponses.filter(series => series.stale);
 const unavailableOptionalSeries = [targetUpperResult, targetLowerResult, wageGrowthResult]
   .filter(result => !result.data).map(result => result.seriesId);
@@ -117,7 +126,9 @@ const bearishDrivers = goldScore.drivers
 if (!staleResponses.length) require("./macroSnapshot").remember(goldScore);
 
   const goldSummary =
-  goldScore.bias === "Neutral"
+  goldScore.bias === "High Conflict"
+    ? "Conflicting Macro Forces"
+    : goldScore.bias === "Neutral"
     ? "Balanced Macro Forces"
     : `${goldScore.bias} Macro Bias`;
 
@@ -151,7 +162,8 @@ if (!staleResponses.length) require("./macroSnapshot").remember(goldScore);
       fiveYearBreakeven: fiveYearBreakeven.latest,
       tenYearBreakeven: tenYearBreakeven.latest,
       corePce: corePce.latest,
-      ppi: ppi.latest
+      ppi: ppi.latest,
+      cpi: cpi.latest
     },
     currency: {
       dollarIndex: dollarIndex.latest
@@ -177,9 +189,18 @@ if (!staleResponses.length) require("./macroSnapshot").remember(goldScore);
     gold: {
      summary: goldSummary,
      score: goldScore,
+     macroScore: goldScore,
      topBullishDrivers: bullishDrivers,
      topBearishDrivers: bearishDrivers
     },
+    technical: { status: "separate", source: "Technical Analysis page", score: null,
+      explanation: "Daily, 1H, and 5M price-action analysis is calculated separately and is not included in the macro score." },
+    positioning: {
+      status: cotPositioning.status,
+      cot: cotPositioning,
+      etfFlows: getEtfFlowStatus(new Date().toISOString()),
+      score: null,
+      explanation: "COT and ETF data are positioning context, kept separate from macro and technical analysis. No validated combined positioning score is applied." },
     market: marketSnapshot,
     growth: {
     realGdp: realGdp.latest,

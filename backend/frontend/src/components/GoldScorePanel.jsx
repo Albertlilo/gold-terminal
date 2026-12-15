@@ -145,6 +145,7 @@ function GoldScorePanel({ gold }) {
               </span>
 
               <h2>Drivers Breakdown</h2>
+              <p className="analysis-method">Inputs are normalized against recent history and combined within capped macro families to limit double counting. Policy setting is separate from market repricing in yields and the US dollar.</p>
             </div>
 
             <span className="driver-count">
@@ -202,6 +203,15 @@ function GoldScorePanel({ gold }) {
               </div>
             ))}
           </div>
+          <div className="score-family-grid" aria-label="Capped macro factor families">
+            {Object.entries(score.families ?? {}).map(([key, family]) => (
+              <div className="score-family-card" key={key}>
+                <span>{family.label}</span>
+                <strong>{family.score > 0 ? "+" : ""}{family.score} / {family.maxScore}</strong>
+                <small>{family.state} · {family.coverage}/{family.inputCount} inputs</small>
+              </div>
+            ))}
+          </div>
         </div>
 
         {/* RIGHT SIDE */}
@@ -213,9 +223,7 @@ function GoldScorePanel({ gold }) {
           <div className="score-analysis-panel">
             <div className="score-panel-heading">
               <div>
-                <span className="section-label">
-                  Positioning
-                </span>
+                <span className="section-label">Macro Score Scale</span>
 
                 <h2>Score Distribution</h2>
               </div>
@@ -387,6 +395,9 @@ function buildInsight(
   strongestBullish,
   strongestBearish
 ) {
+  if (score.bias === "High Conflict") {
+    return `Macro groups conflict. ${strongestBullish?.indicator ?? "Bullish factors"} and ${strongestBearish?.indicator ?? "bearish factors"} are pulling in opposite directions, so the net score is treated as uncertain.`;
+  }
   if (score.bias === "Neutral") {
     if (strongestBullish && strongestBearish) {
       return `Macro forces are balanced. ${strongestBullish.indicator} is providing the strongest bullish support while ${strongestBearish.indicator} is providing the strongest bearish pressure.`;
@@ -421,6 +432,8 @@ function formatIndicatorName(name) {
       "High-Yield Credit Spread",
     adpEmployment: "ADP Employment",
     nonfarmPayrolls: "Nonfarm Payrolls",
+    unemployment: "Unemployment Rate",
+    policyRate: "Fed Target Range",
   };
 
   return labels[name] || name;

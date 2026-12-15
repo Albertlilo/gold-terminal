@@ -2,9 +2,6 @@ const {
   getDashboardData
 } = require("../services/dashboardService");
 
-const {
-  calculateGoldScore
-} = require("../services/goldScoringService");
 const {buildSeriesResponse} = require("../services/fredService");
 const dashboardStore = require("../services/candleStore");
 const { markDashboardStale } = require("../services/dashboardFallback");
@@ -435,50 +432,10 @@ const getTreasuryGeneralAccount = async (req, res) => {
 
 const getGoldScore = async (req, res) => {
   try {
-    const [
-      realYield,
-      dollar,
-      breakevenInflation,
-      financialStress,
-      vix,
-      highYieldSpread,
-      adp,
-      nfp,
-      corePce,
-      ppi
-    ] = await Promise.all([
-      buildSeriesResponse("DFII10", "US 10Y Real Yield"),
-      buildSeriesResponse("DTWEXBGS", "Broad US Dollar Index"),
-      buildSeriesResponse("T10YIE", "US 10Y Breakeven Inflation Rate"),
-      buildSeriesResponse("STLFSI4", "Financial Stress Index"),
-      buildSeriesResponse("VIXCLS", "CBOE Volatility Index"),
-      buildSeriesResponse("BAMLH0A0HYM2", "High Yield Credit Spread"),
-      buildSeriesResponse("ADPMNUSNERSA", "ADP Private Payroll Employment"),
-      buildSeriesResponse("PAYEMS", "US Nonfarm Payrolls"),
-      buildSeriesResponse("PCEPILFE", "Core PCE Price Index", 14, "Index"),
-      buildSeriesResponse("PPIFIS", "US Producer Price Index Final Demand", 14, "Index")
-    ]);
-    
-    const adpPreviousChange =
-    adp.observations[1].value - adp.observations[2].value;
-    
-    const nfpPreviousChange =
-    nfp.observations[1].value - nfp.observations[2].value;
-
-    const result = calculateGoldScore({
-      realYieldChange: realYield.change,
-      dollarChange: dollar.change,
-      inflationExpectationChange: breakevenInflation.change,
-      financialStressChange: financialStress.change,
-      vixChange: vix.change,
-      highYieldSpreadChange: highYieldSpread.change,
-      adpMomentumChange: adp.change - adpPreviousChange,
-      nfpMomentumChange: nfp.change - nfpPreviousChange,
-      corePceChange: corePce.change,
-      ppiChange: ppi.change
-    });
-
-    res.status(200).json(result);
+    const dashboard = await getDashboardData();
+    if (!dashboard.gold?.score) throw new Error("Macro score is unavailable");
+    res.status(200).json({ ...dashboard.gold.score, positioning: dashboard.positioning,
+      technical: dashboard.technical, generatedAt: dashboard.meta.generatedAt });
   } catch (error) {
     res.status(503).json({ message: "Economic data is temporarily unavailable." });
   }

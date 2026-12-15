@@ -1,16 +1,42 @@
 import PageHeader from "../components/PageHeader";
 import GoldScorePanel from "../components/GoldScorePanel";
 
-function GoldScorePage({ dashboardData, currentTime }) {
+function GoldScorePage({ dashboardData, currentTime, onNavigate }) {
   return (
     <>
       <PageHeader
         title="Gold Score Dashboard"
-        subtitle="Real-time scoring of macro and market indicators driving gold"
+        subtitle="Macro conditions only · technical analysis and positioning stay separate"
         currentTime={currentTime}
       />
 
       <GoldScorePanel gold={dashboardData?.gold} />
+
+      <section className="card-grid v2-context-grid" aria-label="Independent analysis views">
+        <article className="card">
+          <span className="section-label">Technical analysis · separate</span>
+          <h2>Price-action engine</h2>
+          <p>{dashboardData?.technical?.explanation ?? "Daily, 1H, and 5M technical analysis is separate from the macro score."}</p>
+          <button type="button" className="secondary-button" onClick={() => onNavigate?.("technicals")}>Open Technicals</button>
+        </article>
+        <article className="card">
+          <span className="section-label">Institutional positioning · separate</span>
+          <h2>CFTC managed money</h2>
+          {dashboardData?.positioning?.cot?.latest ? <>
+            <p>Net position: <strong>{dashboardData.positioning.cot.latest.netManagedMoney.toLocaleString()} contracts</strong> ({dashboardData.positioning.cot.latest.netPercentOpenInterest.toFixed(1)}% of open interest)</p>
+            <p>Weekly change: <strong>{Number.isFinite(dashboardData.positioning.cot.weeklyNetChange) ? `${dashboardData.positioning.cot.weeklyNetChange > 0 ? "+" : ""}${dashboardData.positioning.cot.weeklyNetChange.toLocaleString()} contracts` : "Unavailable"}</strong></p>
+            <p>Report date: <strong>{dashboardData.positioning.cot.reportAsOfDate}</strong> · Checked: <strong>{londonTime(dashboardData.positioning.cot.checkedAt)}</strong></p>
+            <small>{dashboardData.positioning.cot.freshness}. Weekly positioning is delayed context, not a live signal.</small>
+            <p><a href={dashboardData.positioning.cot.sourceUrl} target="_blank" rel="noreferrer">CFTC source · Disaggregated futures-only</a></p>
+            <small>Source reliability: official CFTC report. Publication time is not supplied with this dataset.</small>
+          </> : <p role="status">CFTC positioning unavailable{dashboardData?.positioning?.cot?.checkedAt ? ` · checked ${londonTime(dashboardData.positioning.cot.checkedAt)}` : ""}. No estimate is substituted.</p>}
+          <hr />
+          <h3>Gold ETF flows</h3>
+          <p>{dashboardData?.positioning?.etfFlows?.reason ?? "No verified flow value is available."}</p>
+          <p><a href={dashboardData?.positioning?.etfFlows?.sourceUrl ?? "https://www.gold.org/goldhub/data/gold-etfs-holdings-and-flows"} target="_blank" rel="noreferrer">World Gold Council source</a></p>
+          <small>Positioning context is separate. No validated combined positioning score is applied.</small>
+        </article>
+      </section>
 
       <section className="about-score-panel">
         <div className="about-score-header">
@@ -67,6 +93,11 @@ function GoldScorePage({ dashboardData, currentTime }) {
       </section>
     </>
   );
+}
+
+function londonTime(value) {
+  if (!value || !Number.isFinite(Date.parse(value))) return "Not available";
+  return new Date(value).toLocaleString("en-GB", { timeZone: "Europe/London" });
 }
 
 function ScoreExplainer({

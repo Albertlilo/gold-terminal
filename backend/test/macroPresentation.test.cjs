@@ -39,6 +39,16 @@ test('annual inflation matches calendar periods and rejects missing or zero base
   assert.equal(macroPresentation('PCEPILFE',points(['2026-08-01',103],['2025-07-01',100])).value,null);
   assert.equal(macroPresentation('PCEPILFE',points(['2026-08-01',103],['2025-08-01',0])).value,null);
 });
+test('CPI, Core PCE and PPI provide separate monthly and annual readings', () => {
+  const data = points(['2026-08-01', 103], ['2026-07-01', 102], ['2025-08-01', 100], ['2025-07-01', 99]);
+  for (const seriesId of ['CPIAUCSL', 'PCEPILFE', 'PPIACO']) {
+    const result = macroPresentation(seriesId, data);
+    assert.ok(Math.abs(result.monthlyValue - ((103 / 102 - 1) * 100)) < 1e-10);
+    assert.ok(Math.abs(result.value - 3) < 1e-10);
+    assert.equal(result.previousDate, '2026-07-01');
+    assert.equal(result.surprise, undefined);
+  }
+});
 test('growth is monthly or annualized quarterly, never an index labelled percent', () => {
   const monthly = macroPresentation('RSAFS',points(['2026-08-01',101],['2026-07-01',100]));
   assert.ok(Math.abs(monthly.value-1)<1e-10);

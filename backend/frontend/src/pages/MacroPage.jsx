@@ -4,7 +4,7 @@ import DashboardSection from "../components/DashboardSection";
 
 const sections = [
   ['Rates', 'Interest Rates', [['2Y Treasury', 'rates.twoYear'], ['10Y Treasury', 'rates.tenYear'], ['10Y Real Yield', 'realYields.tenYearRealYield']]],
-  ['Inflation', 'Inflation Conditions', [['5Y Breakeven', 'inflation.fiveYearBreakeven'], ['10Y Breakeven', 'inflation.tenYearBreakeven'], ['Core PCE', 'inflation.corePce'], ['PPI · All commodities', 'inflation.ppi']]],
+  ['Inflation', 'Inflation Conditions', [['CPI', 'inflation.cpi'], ['5Y Breakeven', 'inflation.fiveYearBreakeven'], ['10Y Breakeven', 'inflation.tenYearBreakeven'], ['Core PCE', 'inflation.corePce'], ['PPI · All commodities', 'inflation.ppi']]],
   ['Labour', 'Labour Market', [['Unemployment', 'labour.unemploymentRate'], ['Nonfarm Payrolls', 'labour.nonfarmPayrolls'], ['ADP Employment', 'labour.adpEmployment'], ['Initial Claims', 'consumerHousing.initialClaims'], ['Average Hourly Earnings', 'wages.averageHourlyEarnings']]],
   ['Growth', 'Economic Growth', [['Real GDP', 'growth.realGdp'], ['Industrial Production', 'growth.industrialProduction'], ['Retail Sales', 'growth.retailSales'], ['Consumer Sentiment', 'consumerHousing.consumerSentiment']]],
   ['Liquidity', 'System Liquidity', [['M2 Money Supply', 'liquidity.m2MoneySupply'], ['Reverse Repo', 'liquidity.reverseRepo'], ['Treasury General Account', 'liquidity.treasuryGeneralAccount'], ['Housing Starts', 'consumerHousing.housingStarts']]],
@@ -35,9 +35,14 @@ function MacroMetric({ label, observation }) {
       {label === 'Unemployment' && <p>Household survey measure; a rising rate does not by itself mean payroll employment fell.</p>}
       {label === 'Initial Claims' && <p>Lower claims can mean fewer new benefit applications; they do not necessarily mean stronger hiring.</p>}
       {label === 'Average Hourly Earnings' && <p>Wage growth may affect inflation concerns and expected Fed policy; the effect is conditional.</p>}
+      {Number.isFinite(display.monthlyValue) && <p>Monthly reading: <strong>{formatMacroValue(display.monthlyValue, { ...display, unit: '% MoM' })}</strong></p>}
+      {Number.isFinite(display.previousMonthlyValue) && <p>Previous monthly reading: <strong>{formatMacroValue(display.previousMonthlyValue, { ...display, unit: '% MoM' })}</strong></p>}
+      <p>Consensus forecast: <strong>Not available</strong> · Surprise: <strong>Not calculated</strong> without a verified consensus feed.</p>
+      <p>Revision: <strong>Not available from the current FRED request</strong>. The previous observation above is not a revision measure.</p>
       <small>{display.stale ? 'Cached after a failed FRED refresh.' : display.status}. Figures can be revised.</small>
       <small>Data freshness: {display.freshness ?? 'Not verified'}</small>
       <p><a href={display.sourceUrl} target="_blank" rel="noreferrer">FRED · {display.seriesId}</a></p>
+      <small>Source: FRED. The originating agency varies by series and is linked on the source page.</small>
       <small>Source checked: {londonTimestamp(display.checkedAt)}</small>
       <small>Official release time: Not available</small>
     </>}

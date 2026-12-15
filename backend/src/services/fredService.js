@@ -56,7 +56,7 @@ const getSeriesObservations = (seriesId, limit = 10) => fredRequests.load(series
 
 const buildSeriesResponse = async (seriesId, seriesName, limit = 10, unit = rawUnits[seriesId] ?? "%") => {
   const rawObservations = await getSeriesObservations(seriesId,
-    ['PCEPILFE', 'PPIACO'].includes(seriesId) ? Math.max(limit, 26) : limit);
+    ['PCEPILFE', 'PPIACO', 'CPIAUCSL'].includes(seriesId) ? Math.max(limit, 26) : limit);
 
   const observations = cleanObservations(rawObservations);
   if (!observations.length) throw new Error(`No valid observations for ${seriesId}`);

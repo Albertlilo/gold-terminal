@@ -939,6 +939,35 @@ textarea {
   flex-direction: column;
 }
 
+.score-family-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.score-family-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid rgba(213, 180, 66, 0.2);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.score-family-card span,
+.score-family-card small {
+  color: #a8adb4;
+  font-size: 12px;
+}
+
+.score-family-card strong {
+  color: #f2d36b;
+  font-size: 16px;
+}
+
 .polished-driver-row {
   display: grid;
   grid-template-columns:

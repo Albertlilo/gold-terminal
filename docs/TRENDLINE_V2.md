@@ -1,6 +1,6 @@
 # Trendline Insights V2 implementation specification
 
-**Status:** Research and implementation proposal, awaiting methodology review  
+**Status:** V2 implementation on a review branch. Methodology remains provisional pending research review and a successful point-in-time historical comparison.
 **Branch:** `trendline-insights-v2`  
 **Production:** Unchanged. No deployment or merge performed.
 
@@ -111,13 +111,39 @@ Run the existing scorer and candidate V2 scorer on identical periods and availab
 
 These are for the macroeconomic research/methodology conversation to review before implementation fixes numeric thresholds or adds providers.
 
-## Audit checks and current test results
+## Implemented decisions and validation
 
-- Repository and service structure inspected on 2026-12-15. No `AGENTS.md` was present in the repository tree searched.
-- Git working tree was clean before this document. Work is on `trendline-insights-v2`, separate from `main`.
-- Ran `npm test` from `backend` before implementation. **173 passed, 0 failed.** This is the existing baseline suite, not validation of V2 formulas.
-- No build, production change, merge, commit, or deployment was performed. This change is documentation only.
+- The new scoring service uses five bounded families, robust median/MAD normalization of recent changes, a neutral band, a conflict label, and explicit coverage. Correlated inputs share a family cap. It is versioned `gold-macro-v2.1` with a maximum display scale of 20.
+- `/api/fred/dashboard` and `/api/fred/gold-score` now use the same macro scorer. The legacy scorer remains available for historical baseline comparison and compatibility.
+- CPI is added to the FRED-backed dashboard. CPI, Core PCE, and PPI show monthly and annual readings with previous readings. Employment scoring uses displayed monthly employment changes and change in their pace.
+- CFTC COMEX gold Managed Money net contracts, percent of open interest, weekly change, report date, source, and freshness are integrated as separate positioning context. The Tuesday report date is not described as a publication time.
+- World Gold Council ETF flows are linked and shown as unavailable because the audit found downloadable publications but no stable machine-readable feed connected to this service. No flow value is inferred.
+- Technical analysis remains independent and links to its existing page. The technical engine does not expose a validated comparable numeric score. V2 leaves it unavailable rather than mapping WAIT/WATCH/CONFIRMED into an invented number. COT and ETF positioning also have no combined directional score until reviewed and validated.
+- Consensus forecasts, release calendar, surprise calculations, official release times, and current-vintage revision amounts remain unavailable in the live UI. They are identified as unavailable. The live FRED path does not retrieve ALFRED vintage comparisons for each dashboard card.
+- Added read-only `backend/scripts/backtest-macro-v2.cjs` and `npm run backtest:macro-v2`. It reads stored XAU/USD candles using their Atlas Unix-second timestamps, loads FRED initial-release observations (`output_type=4`) from a separate historical start (2010 by default), uses a conservative end-of-vintage-date UTC availability convention, compares V2 with the legacy scorer, and requires explicitly supplied costs in XAU/USD price units. Its output is a directional/forward-price diagnostic, not a trade strategy, trade return, or win probability.
+- A runner attempt used zero costs and stopped before reading candles because the configured Atlas SRV hostname returned `querySrv ETIMEOUT`. No database write was attempted, and no historical comparison metrics were produced. Zero costs are an optimistic diagnostic, not a realistic performance estimate.
+- Backend suite: **186 passed, 0 failed**. Frontend ESLint passed. Vite production build passed.
+- No merge, commit, push, production change, or deployment was performed.
 
-## Review and rollout gate
+## Changed files
 
-The research assistant should review this specification and resolve the open methodology/provider questions through the shared GitHub branch. Implementation should proceed in small changes with focused tests, existing API compatibility, and a repeated baseline-versus-V2 backtest. Review the branch before merge. Deploy only after explicit review and approval.
+- `backend/src/services/goldScoringV2.js` — family scoring, normalization, neutral/conflict states, and driver provenance.
+- `backend/src/services/cotService.js` — cached public CFTC COT adapter and explicit ETF-feed unavailable state.
+- `backend/src/services/macroBacktestService.js` — chronological as-of scoring and legacy comparison metrics.
+- `backend/scripts/backtest-macro-v2.cjs`, `backend/package.json` — read-only Atlas/FRED runner and package command.
+- `backend/src/services/dashboardService.js`, `backend/src/controllers/fredController.js` — canonical score wiring and independent technical/positioning sections.
+- `backend/src/services/fredService.js`, `backend/src/services/macroPresentation.js` — CPI and monthly/annual presentation metadata.
+- `backend/frontend/src/App.jsx`, `backend/frontend/src/components/GoldScorePanel.jsx`, `backend/frontend/src/pages/GoldScorePage.jsx`, `backend/frontend/src/pages/MacroPage.jsx`, `backend/frontend/src/index.css` — family breakdown, separate context cards, policy/CPI/freshness display.
+- `backend/test/goldScoringV2.test.cjs`, `backend/test/positioningAndBacktest.test.cjs`, `backend/test/macroPresentation.test.cjs` — score bounds, conflicts/neutrals, COT parsing, point-in-time behavior, duplicate/empty candles, and monthly/annual presentation.
+
+## Remaining review gates
+
+1. Restore Atlas DNS/connectivity and run V2 versus legacy on identical stored candle periods with realistic documented spread, commission, and slippage assumptions.
+2. Review factor membership, horizons, normalization lookback, family caps, and neutral/conflict thresholds. Current values are a first testable implementation, not empirically selected weights.
+3. Select a reliable consensus and release-calendar source with historical forecast vintages before calculating surprises or showing forecasts.
+4. Add live ALFRED revision comparison if card-level revision amounts are required. Current cards disclose that revision values are unavailable.
+5. Resolve a maintainable, permitted machine-readable WGC flow source. Keep ETF values unavailable until then.
+6. Decide whether a numeric technical summary is useful. Preserve existing technical states unless an independently tested aggregation is accepted.
+7. Perform mobile visual review with a connected browser/device. No production visual inspection or deployment was performed.
+
+Research review and approval are required before merging or deploying this branch.

@@ -7,6 +7,7 @@
     "push:setup": "node scripts/setup-push.cjs",
     "benchmark:technical": "node scripts/technical-benchmark.cjs",
     "audit:mongodb": "node scripts/audit-mongo-candles.cjs",
+    "backtest:macro-v2": "node scripts/backtest-macro-v2.cjs",
     "test": "node --test test/*.test.cjs frontend/test/*.test.mjs",
     "start": "node src/server.js",
     "dev": "nodemon src/server.js"

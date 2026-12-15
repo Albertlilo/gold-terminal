@@ -268,6 +268,7 @@ function App() {
           <GoldScorePage
             dashboardData={dashboardData}
             currentTime={currentTime}
+            onNavigate={setActivePage}
           />
         )}
 
