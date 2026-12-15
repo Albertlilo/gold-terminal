@@ -20,6 +20,7 @@ function GoldScorePanel({ gold }) {
 
   const totalDirectionalPoints =
     score.bullishPoints + score.bearishPoints;
+  const grossDirectionalPoints = Number(totalDirectionalPoints.toFixed(2));
 
   const bullishShare =
     totalDirectionalPoints > 0
@@ -288,10 +289,9 @@ function GoldScorePanel({ gold }) {
               >
                 <div className="contribution-ring-inner">
                   <strong>
-                    {score.bullishPoints +
-                      score.bearishPoints}
+                    {grossDirectionalPoints.toFixed(2)}
                   </strong>
-                  <span>Total</span>
+                  <span>Gross points</span>
                 </div>
               </div>
 
